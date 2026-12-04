@@ -2,11 +2,12 @@
 
 **Course:** [Machine Learning for Marketers](https://www.coursera.org/learn/machine-learning-marketing)  
 **Parent index:** [sub-domain.md](sub-domain.md)  
+**Learn in parallel:** [learn.md §3](learn.md#3-learn-track--customer-churn-prediction)  
 **One-line goal:** Predict who is likely to leave, **explain why** in plain language, and trigger the right retention action.
 
 ---
 
-## Problem statement
+## 1. Problem statement (official)
 
 Predict which customers are most likely to stop using your product/service.
 
@@ -14,230 +15,248 @@ Predict which customers are most likely to stop using your product/service.
 |-------|--------|
 | **Skills used** | CART, supervised learning, predictive modeling |
 | **Marketing value** | Retention campaigns; reduce customer loss |
+| **ML family** | Supervised **classification** (predict a category: churn / stay) |
 
 ---
 
-## What this project is (plain English)
+## 2. Beginner briefing — what is going on?
 
-Customers leave. Retention teams often guess who to call and why. This project builds a **supervised classification model** that:
+### The business pain
+Acquiring a new customer usually costs more than keeping an existing one. If you wait until someone cancels, you are late. Marketers want an early warning list: *who looks restless, and why?*
 
-1. Scores each customer’s **chance of churning**.
-2. Shows the **reasons** (tree rules / feature drivers) in marketer-friendly language.
-3. Maps risk tiers to **retention actions**.
-4. Presents everything on a **demo website** plus a **written report**.
+### The ML idea (no jargon wall)
+You already have past customers labeled **Churned** or **Stayed**. That label is the **target**. Other columns (tenure, plan, charges, support tickets) are **features**.
 
-**Why explainable?** Marketers will not trust a black box. **CART** gives if–then rules, for example:
+A **decision tree (CART)** learns rules like:
 
-> *If tenure &lt; 6 months AND monthly charges &gt; ₹70 AND no tech support → High churn risk.*
+> IF tenure is short AND monthly bill is high AND tech support = No → higher chance of churn.
+
+Those rules are gold for marketers because they are readable campaigns, not mysterious scores.
 
 ```mermaid
 flowchart LR
-  business[BusinessQuestion] --> data[CustomerData]
-  data --> model[ExplainableCART]
-  model --> why[PlainLanguageReasons]
-  model --> score[ChurnRiskScore]
-  score --> action[RetentionCampaign]
-  why --> action
-  action --> kpi[SavedCustomersAndROI]
+  past[PastLabeledCustomers] --> learn[LearnPatterns]
+  learn --> score[ScoreCurrentCustomers]
+  score --> why[ExplainReasons]
+  why --> campaign[RetentionCampaign]
 ```
+
+### Tiny toy example
+Imagine 6 customers:
+
+| Customer | Tenure months | Monthly charges | Tech support | Churned? |
+|----------|---------------|-----------------|--------------|----------|
+| A | 2 | 85 | No | Yes |
+| B | 24 | 40 | Yes | No |
+| C | 3 | 90 | No | Yes |
+| D | 18 | 70 | Yes | No |
+| E | 4 | 80 | No | Yes |
+| F | 30 | 55 | Yes | No |
+
+Even by eye: short tenure + high bill + no tech support → churn. CART formalizes that pattern and applies it to thousands of rows.
 
 ---
 
-## Pipeline diagram
+## 3. Concepts you will use (mini glossary)
 
-```mermaid
-flowchart LR
-  raw[CustomerData] --> clean[CleanAndFeatureEngineer]
-  clean --> train[TrainCARTOrClassifier]
-  train --> score[ChurnProbabilityScores]
-  score --> tiers[RiskTiers]
-  tiers --> act[RetentionActions]
-  act --> measure[RetentionKPILift]
-```
+| Term | Plain English | In this project |
+|------|---------------|-----------------|
+| Supervised learning | Learn from answers you already know | Churn Yes/No is known historically |
+| Classification | Predict a class, not a price | Churn vs Stay |
+| Probability | Soft score 0–1 | 0.81 = high risk |
+| Confusion matrix | Table of correct/wrong guesses | True churners caught vs missed |
+| Precision | When we say “will churn,” how often right | Protects retention budget |
+| Recall | Of real churners, how many we catch | Protects against silent loss |
+| Class imbalance | Few churners vs many stayers | Accuracy alone can lie |
+| Feature importance | Which inputs the tree used most | Campaign design clues |
 
-### Risk-to-action map
-
-```mermaid
-flowchart TB
-  high[HighRiskCustomers] --> a1[PersonalOutreachPlusOffer]
-  mid[MediumRiskCustomers] --> a2[EmailNudgePlusLoyaltyPoints]
-  low[LowRiskCustomers] --> a3[StandardEngagement]
-```
+**Beginner trap:** 95% accuracy sounds great if only 5% churn and the model always predicts “Stay.” Always report Precision/Recall/AUC too.
 
 ---
 
-## Project objectives
+## 4. End-to-end project design
+
+### Objectives
 
 | # | Objective | Success looks like |
 |---|-----------|--------------------|
-| 1 | Predict churn risk per customer | ROC-AUC and F1 on a held-out test set |
-| 2 | Explain each prediction | Top drivers + human-readable CART path |
-| 3 | Support marketing decisions | High / Medium / Low tiers with actions |
-| 4 | Demo on a website | Dashboard, explorer, campaign simulator |
-| 5 | Document thoroughly | Report with methods, results, pros/cons, limits |
+| 1 | Predict churn risk | Test-set ROC-AUC and F1 documented |
+| 2 | Explain predictions | Tree path + top drivers in English |
+| 3 | Drive marketing action | High/Med/Low tiers with playbook |
+| 4 | Demo | Website with Why panel + simulator |
+| 5 | Prove understanding | Report that a non-ML reader can follow |
 
-### In scope
-- Public telco churn dataset (or e-commerce schema)
-- Cleaning, features, train/test split
-- CART as primary explainable model; optional baselines
-- Risk tiers, playbook, KPIs, website + report
+### Scope
 
-### Out of scope
-- Real-time production scoring, live CRM, full causal uplift modeling
-
----
-
-## Dataset
-
-### Primary
-**Telco Customer Churn** (IBM / Kaggle) — demographics, tenure, services, charges, churn flag.
-
-### Alternate e-commerce schema
-| Column | Meaning |
-|--------|---------|
-| `customer_id` | Unique customer |
-| `tenure_months` | How long they have been a customer |
-| `last_order_days` | Recency |
-| `order_count_90d` | Frequency |
-| `avg_order_value` | Monetary |
-| `support_tickets` | Friction signal |
-| `discount_usage` | Promo dependence |
-| `email_open_rate` | Engagement |
-| `churned` | 0 / 1 label |
-
-**Churn definition:** For telco, label is given. For custom data, state clearly (e.g. no purchase/login for 90 days = churned).
-
----
-
-## Explainable approach
+**In:** public telco (or similar) data, cleaning, shallow CART (+ simple baseline), tiers, website, report.  
+**Out:** live CRM wiring, real-time APIs, full causal uplift modeling.
 
 ```mermaid
 flowchart TB
   subgraph prep [Prepare]
     raw[LoadRawData] --> clean[CleanMissingAndTypes]
     clean --> feats[EngineerFeatures]
-    feats --> split[TrainValidTestSplit]
+    feats --> split[StratifiedTrainTest]
   end
-
   subgraph model [Model]
-    split --> cart[TrainCART]
-    split --> base[OptionalBaselines]
-    cart --> eval[EvaluateMetrics]
-    cart --> explain[ExtractRulesAndImportances]
+    split --> cart[TrainShallowCART]
+    split --> base[LogisticOrDummyBaseline]
+    cart --> eval[PrecisionRecallF1AUC]
+    cart --> explain[RulesAndImportances]
   end
-
-  subgraph market [MarketingLayer]
-    explain --> tiers[AssignRiskTiers]
+  subgraph market [Marketing]
+    explain --> tiers[RiskTiers]
     eval --> tiers
     tiers --> playbook[RetentionPlaybook]
-    playbook --> demo[WebsiteDemo]
+    playbook --> demo[Website]
     playbook --> report[WrittenReport]
   end
 ```
 
-1. Clean types and missing values; encode categoricals.
-2. Keep interpretable features; optional simple ratios.
-3. Stratified train / validation / test split.
-4. Handle imbalance with class weights (keeps explainability clearer).
-5. Train **depth-limited CART** (e.g. 4–6) so rules stay readable.
-6. Evaluate with Precision, Recall, F1, ROC-AUC (not accuracy alone).
-7. Explain: tree paths, feature importance, per-customer “why”.
-8. Tier scores (e.g. High ≥ 0.70) and attach retention actions.
+---
 
-| Need | How CART helps |
-|------|----------------|
-| Marketer trust | Readable rules, not only probabilities |
-| Campaign design | Drivers become offer triggers |
-| Assignment fit | Matches course skill: CART / supervised learning |
-| Demo clarity | “Why this customer?” panel is easy to build |
+## 5. Dataset (practical)
+
+### Primary recommendation
+**Telco Customer Churn** (IBM / Kaggle)
+
+Typical columns:
+- Demographics: gender, senior citizen, partner, dependents  
+- Account: tenure, contract, payment method  
+- Services: internet, security, tech support, streaming  
+- Money: monthly charges, total charges  
+- **Target:** `Churn`
+
+### Alternate e-commerce schema
+| Column | Meaning | Marketing intuition |
+|--------|---------|---------------------|
+| `tenure_months` | Relationship length | New customers churn more |
+| `last_order_days` | Recency | Silence is a warning |
+| `order_count_90d` | Frequency | Dropping activity |
+| `avg_order_value` | Monetary | Value at risk |
+| `support_tickets` | Friction | Frustration signal |
+| `email_open_rate` | Engagement | Ignoring you |
+| `churned` | Label | Must define the window |
+
+**Write this sentence in your report:**  
+“We define churn as &lt;exact rule&gt;.” Example: *no login and no purchase for 90 days*.
+
+### Where to download / explore
+Search Kaggle: **“Telco Customer Churn”**. Also see [learn.md §3](learn.md#3-learn-track--customer-churn-prediction).
 
 ---
 
-## Marketing outcomes and playbook
+## 6. Step-by-step approach (assignment-ready)
 
-| Risk tier | Marketing action | KPI to watch |
-|-----------|------------------|--------------|
-| High | Personal outreach + save offer / contract flexibility | % retained; cost per save |
-| Medium | Email / app nudge + loyalty trial | Open/click; churn among nudged |
-| Low | Standard nurture; avoid wasteful discounts | Churn stays low; margin protected |
+1. **Explore** — churn rate, missing values, surprising correlations.  
+2. **Clean** — fix types (e.g. TotalCharges), encode categoricals.  
+3. **Split** — stratified train/test so both sets have similar churn %.  
+4. **Baseline** — predict majority class or use logistic regression.  
+5. **Train CART** — `max_depth` 4–6 so rules stay human-readable.  
+6. **Handle imbalance** — class weights preferred over opaque tricks for explainability.  
+7. **Evaluate** — Precision, Recall, F1, ROC-AUC; show confusion matrix.  
+8. **Explain** — export tree rules; list top features; pick 3 sample customers.  
+9. **Tier** — e.g. High ≥ 0.70, Medium 0.40–0.70, Low &lt; 0.40 (tune with business cost).  
+10. **Act** — map tiers to retention actions and estimate cost vs saved revenue.
 
-**KPIs:** churn reduction in contacted High-risk cohort; revenue retained vs campaign cost; precision of High-risk list.
+### Why CART fits marketers
+
+| Need | CART help |
+|------|-----------|
+| Trust | Readable if–then paths |
+| Campaigns | Drivers become offer triggers |
+| Course fit | Explicitly listed skill |
+| Demo | “Why this customer?” panel |
 
 ---
 
-## Website demo
-
-| Page | Purpose | Explainability hook |
-|------|---------|---------------------|
-| Home | Problem + achievement cards | One-sentence model promise |
-| Dashboard | Risk distribution, top drivers | Feature importance |
-| Customer explorer | Score + tier per customer | **Why panel:** CART path |
-| Campaign simulator | Tier / budget → expected saves | Ties model to marketing ROI |
-| Methods | Non-jargon pipeline | Trust for evaluators |
-| Report | Embed / link written report | Completes the umbrella |
+## 7. Marketing outcomes and playbook
 
 ```mermaid
-flowchart LR
-  home[Home] --> dash[Dashboard]
-  dash --> explorer[CustomerExplorer]
-  explorer --> why[WhyThisScore]
-  explorer --> sim[CampaignSimulator]
-  home --> methods[Methods]
-  home --> report[WrittenReport]
+flowchart TB
+  high[HighRisk] --> h1[PersonalOutreach]
+  high --> h2[SaveOfferOrFlexContract]
+  mid[MediumRisk] --> m1[EmailNudge]
+  mid --> m2[LoyaltyTrial]
+  low[LowRisk] --> l1[StandardNurture]
+  low --> l2[NoPanicDiscount]
 ```
 
-**2-minute demo:** Home → Dashboard → one High-risk customer “why” → simulator → report highlights.
+| Tier | Action | KPI |
+|------|--------|-----|
+| High | Call/chat + save offer | % retained; cost per save |
+| Medium | Email/app + loyalty trial | CTR; churn among nudged |
+| Low | Normal nurture only | Avoid wasting discounts |
+
+**Story KPIs for the report:** churn reduction in contacted High-risk group; revenue retained vs campaign cost; precision of the High-risk list.
 
 ---
 
-## Written report outline
+## 8. Website demo (what “good” looks like)
 
-1. Introduction — cost of churn; need for prediction + explanation  
-2. Problem statement and objectives  
-3. Data — source, fields, churn definition, privacy  
-4. Methodology — features, CART, baselines, metrics  
-5. Explainability — rules and importances  
-6. Results — performance and top drivers  
-7. Marketing recommendations — tiered playbook  
-8. Website demo — screenshots and flow  
-9. Advantages and disadvantages  
-10. Limitations and future work  
-11. Conclusion  
+| Page | What user sees | Teaching moment |
+|------|----------------|-----------------|
+| Home | Problem + 3 result cards (AUC, recall, est. saves) | Business framing |
+| Dashboard | Risk histogram + top drivers | Model summary |
+| Customer explorer | One customer score + tier | **Why panel** with rule path |
+| Campaign simulator | Budget → expected contacts/saves | Connects ML to money |
+| Methods | 6-step pipeline in plain English | Examiner confidence |
+| Report | Download/embed write-up | Completes umbrella |
 
----
-
-## Advantages
-
-- Clear supervised target; public dataset; fast to execute  
-- CART rules understandable to non-technical marketers  
-- Strong website story: score + reason + action  
-- Aligns with course skills (CART, supervised learning)  
-- Easy link to retention KPIs  
-
-## Disadvantages
-
-- Deep trees get unreadable (limit max depth)  
-- CART may lag ensembles on raw accuracy  
-- False positives waste retention budget  
-- Telco features may not transfer to every business  
-- Explainability ≠ causality  
-
-## Why pick this
-
-Strongest default for **website + written report**: clear problem, public data, interpretable model, measurable retention outcomes.
+**2-minute live script:** Home → Dashboard → one High-risk “why” → simulator → limitations slide.
 
 ---
 
-## Deliverables checklist
+## 9. Written report outline (expand each with evidence)
 
-- [ ] Cleaned dataset + feature dictionary  
-- [ ] Trained depth-limited CART + test metrics  
-- [ ] Top drivers + sample if–then rules  
-- [ ] Risk-tier retention playbook  
-- [ ] Website demo (dashboard + Why panel + simulator)  
-- [ ] Written report  
-- [ ] Short verbal demo script  
+1. Introduction — cost of churn  
+2. Problem & objectives  
+3. Data dictionary, churn definition, ethics  
+4. EDA highlights (2–4 charts max)  
+5. Methodology — split, CART settings, baseline  
+6. Explainability approach  
+7. Results — metrics table + confusion matrix + drivers  
+8. Marketing recommendations  
+9. Website walkthrough screenshots  
+10. Advantages / disadvantages  
+11. Limitations & future work (A/B test offers, uplift models)  
+12. Conclusion  
+
+---
+
+## 10. Advantages / disadvantages / pitfalls
+
+### Advantages
+- Clear supervised target + public data  
+- Explainable rules for non-technical stakeholders  
+- Strong demo narrative  
+- Perfect course skill match  
+
+### Disadvantages
+- Deep trees become unreadable  
+- Shallow CART may lose some accuracy vs ensembles  
+- Wrong churn definition wrecks the project  
+- False positives burn retention budget  
+
+### Beginner pitfalls
+- Reporting only accuracy  
+- Leaking future information into features  
+- Showing a tree with depth 20 in the demo  
+- Promising “we will stop all churn”  
+
+---
+
+## 11. Deliverables checklist
+
+- [ ] Clean dataset + feature dictionary  
+- [ ] Baseline + shallow CART  
+- [ ] Test metrics + confusion matrix  
+- [ ] 5–10 plain-English rules / drivers  
+- [ ] Tiered playbook  
+- [ ] Website with Why panel  
+- [ ] Full written report  
+- [ ] Parallel study done via [learn.md §3](learn.md#3-learn-track--customer-churn-prediction)  
 
 ## Elevator pitch
 
-> We predict which customers are about to leave using an explainable CART model, show marketers *why* each customer is risky in plain language, and turn those insights into tiered retention campaigns — demonstrated on a website and documented in a full project report.
+> We predict who will leave with an explainable CART model, show marketers *why* in plain language, and turn risk tiers into retention campaigns — on a demo site and in a full report.

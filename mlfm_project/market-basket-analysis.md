@@ -2,11 +2,12 @@
 
 **Course:** [Machine Learning for Marketers](https://www.coursera.org/learn/machine-learning-marketing)  
 **Parent index:** [sub-domain.md](sub-domain.md)  
-**One-line goal:** Find products bought together and turn those patterns into bundles, layout ideas, and promotions.
+**Learn in parallel:** [learn.md §6](learn.md#6-learn-track--market-basket-analysis)  
+**One-line goal:** Find products bought together and convert those patterns into bundles, layout ideas, and promotions.
 
 ---
 
-## Problem statement
+## 1. Problem statement (official)
 
 Identify products that are frequently bought together.
 
@@ -14,24 +15,76 @@ Identify products that are frequently bought together.
 |-------|--------|
 | **Skills used** | Association rule mining (Apriori / FP-Growth), clustering |
 | **Marketing value** | Bundling, store layout optimization, targeted promotion |
+| **ML family** | Frequent pattern / rule mining (unsupervised discovery) |
 
 ---
 
-## What this project is (plain English)
+## 2. Beginner briefing — what is going on?
 
-Receipts hide patterns like “laptop buyers often buy a mouse.” This project mines **association rules** (support, confidence, lift), filters the useful ones, and converts them into **bundles and promo ideas** — shown as an interactive rules explorer website plus a written report.
+### The business pain
+Merchandisers guess which products to bundle or place nearby. Receipts already contain the answer: *what actually walks out together?*
+
+### The ML idea
+Treat each order as a **basket** (a set of items). Algorithms like **Apriori** or **FP-Growth** find itemsets that appear often, then form rules:
+
+> IF laptop → THEN mouse
+
+You score rules with **support**, **confidence**, and **lift** (defined below). Marketers keep high-lift, understandable rules and throw away trivia (“banana → banana bag” may be obvious or useless depending on context).
 
 ```mermaid
 flowchart LR
-  tx[Transactions] --> rules[AssociationRules]
-  rules --> filter[HighLiftRules]
-  filter --> bundles[BundlesAndPromos]
-  bundles --> kpi[BasketSizeRevenue]
+  receipts[OrderHistory] --> baskets[ItemSets]
+  baskets --> mine[AprioriOrFPGrowth]
+  mine --> rules[AssociationRules]
+  rules --> filter[KeepHighLiftUsefulRules]
+  filter --> action[BundlesLayoutPromos]
 ```
+
+### Tiny handmade example (learn this cold)
+Baskets:
+1. {bread, butter}  
+2. {bread, butter, eggs}  
+3. {bread, eggs}  
+4. {milk, cereal}  
+5. {bread, butter}
+
+Suppose we study rule **bread → butter**:
+- Support: how often {bread, butter} appears among all baskets  
+- Confidence: among baskets with bread, how often butter also appears  
+- Lift: does butter appear with bread more than butter’s base rate?
+
+If lift &gt; 1, the pair is positively associated.
 
 ---
 
-## Pipeline diagram
+## 3. Concepts you will use
+
+| Term | Formula intuition | Marketer reading |
+|------|-------------------|------------------|
+| Support | Frequency of the itemset | Is this pattern common enough to care? |
+| Confidence | P(B \| A) | If they buy A, how often B follows |
+| Lift | Confidence / P(B) | &gt;1 interesting; ≈1 random; &lt;1 avoid |
+| Antecedent → Consequent | Left → right side of rule | “If this, then suggest that” |
+| Min-support threshold | Filter rarity | Too low = noise; too high = only obvious |
+
+**Critical warning:** Association ≠ causation. Always say this in demos and reports.
+
+**Beginner trap:** Showing 500 rules. Curate 10–20 actionable ones.
+
+---
+
+## 4. End-to-end project design
+
+### Objectives
+1. Build clean baskets from transactions.  
+2. Mine frequent itemsets + rules.  
+3. Rank/filter by lift & business sense.  
+4. Propose bundles, cross-sell prompts, layout ideas.  
+5. Ship interactive explorer website + report.
+
+### Scope
+**In:** Apriori/FP-Growth on public retail data, metric explanations, curated rules, optional light clustering of products, website, report.  
+**Out:** Real planogram software integration; automatic price optimization.
 
 ```mermaid
 flowchart LR
@@ -42,6 +95,33 @@ flowchart LR
   filter --> use[BundlesLayoutPromos]
 ```
 
+---
+
+## 5. Dataset (practical)
+
+| Dataset | Notes |
+|---------|-------|
+| **UCI / Kaggle Online Retail** | Invoice-level baskets; classic choice |
+| Instacart sample | Grocery storytelling |
+| Custom schema | `invoice_id`, `item_id`, `item_name`, `category`, `qty`, `timestamp`, `channel` |
+
+**Prep tip:** One invoice = one basket. Drop canceled invoices / empty item names. Consider category-level mining if SKUs are too sparse.
+
+---
+
+## 6. Step-by-step approach
+
+1. **Business framing** — bundles? cross-sell widget? shelf adjacency?  
+2. **Basket encoding** — list of items per invoice.  
+3. **Set thresholds** — start conservative; tune.  
+4. **Run Apriori or FP-Growth** — FP-Growth often faster on larger data.  
+5. **Generate rules** — sort by lift, then confidence.  
+6. **Human filter** — remove redundant, unsafe, or trivial rules.  
+7. **Optional clustering** — which customer types buy which pairs.  
+8. **Translate to actions** — bundle price, “frequently bought together,” aisle ideas.  
+9. **Validate** — holdout period or simple before/after logic; do not overclaim causality.  
+10. **Demo + report** — teach support/confidence/lift on one toy rule first.
+
 ### Example association graph
 
 ```mermaid
@@ -49,101 +129,84 @@ flowchart LR
   bread[Bread] --- butter[Butter]
   bread --- eggs[Eggs]
   coffee[Coffee] --- filters[Filters]
-  diapers[Diapers] --- beer[Beer]
   laptop[Laptop] --- mouse[Mouse]
   laptop --- bag[LaptopBag]
 ```
 
 ---
 
-## Dataset
-
-- **Public:** Online Retail (UCI / Kaggle) invoice baskets; or Instacart Market Basket (sample).
-- **Alternate schema:** `invoice_id`, `item_id`, `item_name`, `category`, `quantity`, `timestamp`, `channel`.
-
----
-
-## Approach
-
-1. Build one basket per invoice/order; encode item presence.
-2. Set minimum support; run Apriori or FP-Growth.
-3. Generate rules; rank by lift and confidence; drop trivial/redundant rules.
-4. Optional: cluster products or customers to refine who buys which pairs.
-5. Translate rules into bundles, cross-sell prompts, and adjacency ideas.
-6. Validate with holdout periods or A/B tests on bundle offers.
-
----
-
-## Marketing outcomes / KPIs
+## 7. Marketing outcomes / KPIs
 
 - Bundle attach rate and bundle revenue  
-- Cross-sell conversion on “frequently bought together”  
+- CTR/conversion on “frequently bought together”  
 - Average basket size / order value  
-- Promo efficiency when discounts target high-lift pairs  
+- Promo efficiency (discount only high-lift partners)  
+- Reduction in dead inventory via smarter adjacencies (qualitative OK if stated)
 
 ---
 
-## Website demo
+## 8. Website demo
 
-- **Home:** “If customer buys X → also suggest Y” explorer  
-- **Rules table:** support, confidence, lift (sortable)  
-- **Network graph:** products as nodes, strong rules as edges  
-- **Bundle builder:** seed product → suggested bundle + mock price  
-- **Store layout storyboard:** place related categories near each other  
-- **Promo simulator:** discount on A → expected lift on B  
+| Page | Teaching + wow |
+|------|----------------|
+| Home | Interactive “bought X → suggest Y” |
+| Rules table | Sortable support/confidence/lift |
+| Network graph | Products as nodes, strong rules as edges |
+| Bundle builder | Seed item → mock bundle + price |
+| Layout storyboard | “Place these categories near each other” |
+| Metrics primer | Mini explainer of the three scores |
 
-```mermaid
-flowchart LR
-  home[Home] --> explorer[RuleExplorer]
-  explorer --> graph[NetworkGraph]
-  graph --> bundle[BundleBuilder]
-  home --> promo[PromoSimulator]
-  home --> report[WrittenReport]
-```
+**Demo tip:** Start with the handmade bread/butter example, then zoom into real retail rules.
 
 ---
 
-## Written report outline
+## 9. Written report outline
 
-1. Introduction — co-purchase and merchandising value  
-2. Data — transaction prep and item taxonomy  
-3. Methodology — Apriori/FP-Growth, support/confidence/lift  
-4. Analysis — top rules and surprising associations  
-5. Results — proposed bundles and layout/promo ideas  
-6. Recommendations — pricing and channel placement  
-7. Limitations — rare items, seasonality, association ≠ causation  
-8. Conclusion — how often to refresh rules  
-
----
-
-## Advantages
-
-- Intuitive for non-technical marketers  
-- Strong visual demos (graphs, bundle cards)  
-- No labeled churn/ROI outcomes required  
-- Classic retail / e-commerce use case  
-
-## Disadvantages
-
-- Association ≠ causation; easy to overclaim  
-- Support thresholds are sensitive (noise vs only-obvious)  
-- Sparse catalogs with many SKUs struggle  
-- Less “predictive ML” feel than CART unless framed carefully  
-
-## Why pick this
-
-Great for **retail storytelling** and a visually engaging rules explorer. Keep lift-vs-causation caveats clear in the report.
+1. Merchandising problem  
+2. Data prep & taxonomy  
+3. Method: Apriori/FP-Growth + metric definitions with toy example  
+4. Top rules & surprising findings  
+5. Bundle / promo / layout recommendations  
+6. What you filtered out and why  
+7. Website screenshots  
+8. Limitations (seasonality, rarity, no causation)  
+9. Refresh cadence for rules  
+10. Conclusion  
 
 ---
 
-## Deliverables checklist
+## 10. Advantages / disadvantages / pitfalls
 
-- [ ] Basket-encoded transactions  
-- [ ] Apriori/FP-Growth rules with metrics  
-- [ ] Filtered high-lift rule set + bundle ideas  
-- [ ] Website demo (explorer + graph + bundle builder)  
-- [ ] Written report  
+### Advantages
+- Intuitive for non-ML audiences  
+- Gorgeous graph demos  
+- No churn labels needed  
+- Natural retail narrative  
+
+### Disadvantages
+- Easy to overclaim causation  
+- Threshold tuning is fiddly  
+- Huge catalogs → sparse pain  
+- May feel “less ML” than CART unless you teach metrics well  
+
+### Beginner pitfalls
+- Dumping unfiltered rule lists  
+- Using support alone without lift  
+- Ignoring seasonality (holiday baskets)  
+- Recommending bundles that destroy margin  
+
+---
+
+## 11. Deliverables checklist
+
+- [ ] Basket dataset + prep notes  
+- [ ] Frequent itemsets + rules table  
+- [ ] Curated actionable rule set  
+- [ ] Bundle/layout recommendations  
+- [ ] Website explorer  
+- [ ] Report with toy metric walkthrough  
+- [ ] Study track: [learn.md §6](learn.md#6-learn-track--market-basket-analysis)  
 
 ## Elevator pitch
 
-> We mine which products are bought together, rank the strongest association rules, and turn them into bundles and promos — explored on an interactive website and documented with clear marketing recommendations.
+> We mine real receipts for products that travel together, rank the strongest association rules with support/confidence/lift, and turn them into bundles and promotions on an interactive explorer.
